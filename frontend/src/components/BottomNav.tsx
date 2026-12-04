@@ -8,7 +8,7 @@ interface BottomNavProps {
 export function BottomNav({ activeTab, onSelectTab }: BottomNavProps) {
   return (
     <nav
-      aria-label="Navegacion movil"
+      aria-label="Navegación móvil"
       className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 backdrop-blur-sm md:hidden"
     >
       <div className="mx-auto flex max-w-md items-center px-2 pb-[env(safe-area-inset-bottom)]">

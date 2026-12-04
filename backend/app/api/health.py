@@ -48,7 +48,7 @@ async def _query_database_status() -> HealthResponse:
                 database="connected",
                 pgvector="available_not_enabled",
                 pgvector_version=str(available_version),
-                detail="PostgreSQL conectado, pero la extension vector no esta activada.",
+                detail="PostgreSQL conectado, pero la extensión vector no está activada.",
             )
 
         return HealthResponse(
@@ -57,7 +57,7 @@ async def _query_database_status() -> HealthResponse:
             database="connected",
             pgvector="unavailable",
             pgvector_version=None,
-            detail="PostgreSQL conectado, pero pgvector no esta disponible.",
+            detail="PostgreSQL conectado, pero pgvector no está disponible.",
         )
 
 
@@ -73,5 +73,5 @@ async def check_health() -> HealthResponse:
             database="disconnected",
             pgvector="unavailable",
             pgvector_version=None,
-            detail="La API responde, pero no hay conexion con PostgreSQL.",
+            detail="La API responde, pero no hay conexión con PostgreSQL.",
         )
