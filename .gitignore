@@ -1,0 +1,36 @@
+# Configuracion y notas privadas locales
+.env
+.env.*
+!.env.example
+MENTOR_LOCAL.md
+
+# Python
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Node.js y Frontend
+node_modules/
+frontend/node_modules/
+frontend/dist/
+frontend/dist-ssr/
+frontend/dev-dist/
+*.local
+*.tsbuildinfo
+npm-debug.log*
+
+# Editores y Sistema Operativo
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
