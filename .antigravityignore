@@ -1,0 +1,26 @@
+# Dependencias y lockfiles pesados
+frontend/package-lock.json
+frontend/node_modules/
+backend/.venv/
+
+# Artefactos de build y cachés
+frontend/dist/
+frontend/dist-ssr/
+frontend/dev-dist/
+**/__pycache__/
+*.pyc
+*.pyo
+*.tsbuildinfo
+
+# Archivos locales, subidas y temporales de hooks
+backend/uploads/
+.agents/tmp/
+
+# Binarios de imagen y documentos PDF
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.gif
+*.ico
+*.pdf

@@ -37,3 +37,7 @@ Thumbs.db
 
 # Archivos subidos y renders locales
 backend/uploads/
+
+# Logs temporales de optimización de contexto
+.agents/tmp/
+

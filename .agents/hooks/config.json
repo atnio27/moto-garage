@@ -1,0 +1,33 @@
+{
+  "enabled": true,
+  "max_lines": 40,
+  "max_bytes": 3072,
+  "tail_lines": 20,
+  "error_max_lines": 120,
+  "max_read_lines": 600,
+  "max_read_span": 600,
+  "blocked_filenames": [
+    "package-lock.json",
+    "yarn.lock",
+    "pnpm-lock.yaml"
+  ],
+  "blocked_extensions": [
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".webp",
+    ".gif",
+    ".ico",
+    ".pdf",
+    ".pyc",
+    ".pyo",
+    ".tsbuildinfo"
+  ],
+  "blocked_path_segments": [
+    "node_modules",
+    ".venv",
+    "__pycache__",
+    "frontend/dist",
+    "backend/uploads"
+  ]
+}
