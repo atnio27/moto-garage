@@ -34,3 +34,6 @@ npm-debug.log*
 .DS_Store
 Thumbs.db
 *.log
+
+# Archivos subidos y renders locales
+backend/uploads/

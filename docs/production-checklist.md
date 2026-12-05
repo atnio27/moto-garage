@@ -13,3 +13,4 @@ Documento de control para el despliegue público del servicio en la Fase 6.
 - [ ] Conservar la ruta de retorno (`returnTo`) para redirigir al usuario a la pantalla exacta que intentaba abrir tras iniciar sesión.
 - [ ] Incluir cabecera `Retry-After` en respuestas `429`.
 - [ ] Reutilizar una instancia compartida de `google.auth.transport.requests.Request()` en lugar de instanciarla en cada inicio de sesión con Google.
+- [ ] Internacionalización (`i18n` en español e inglés) con `react-i18next`, códigos de error estables en API y campo `preferred_language` en `users`.

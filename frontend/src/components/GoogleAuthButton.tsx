@@ -1,4 +1,4 @@
-import { GoogleLogin, type CredentialResponse } from "@react-oauth/google";
+import { useEffect, useRef } from "react";
 
 interface GoogleAuthButtonProps {
   onCredential: (credential: string) => Promise<void>;
@@ -6,13 +6,144 @@ interface GoogleAuthButtonProps {
   disabled?: boolean;
 }
 
+interface GoogleCredentialResponse {
+  credential?: string;
+}
+
+interface GoogleIdentityAccountsId {
+  initialize: (config: {
+    client_id: string;
+    callback: (response: GoogleCredentialResponse) => void;
+  }) => void;
+  renderButton: (
+    parent: HTMLElement,
+    options: {
+      type?: "standard" | "icon";
+      theme?: "outline" | "filled_blue" | "filled_black";
+      size?: "large" | "medium" | "small";
+      text?: "signin_with" | "signup_with" | "continue_with" | "signin";
+      shape?: "rectangular" | "pill" | "circle" | "square";
+      width?: number | string;
+      locale?: string;
+    },
+  ) => void;
+}
+
+declare global {
+  interface Window {
+    google?: {
+      accounts?: {
+        id?: GoogleIdentityAccountsId;
+      };
+    };
+  }
+}
+
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim() || "";
+const GIS_SCRIPT_URL = "https://accounts.google.com/gsi/client?hl=es";
+
+let gisScriptPromise: Promise<void> | null = null;
+
+function loadGoogleIdentityScript(): Promise<void> {
+  if (window.google?.accounts?.id) {
+    return Promise.resolve();
+  }
+  if (gisScriptPromise) {
+    return gisScriptPromise;
+  }
+
+  gisScriptPromise = new Promise<void>((resolve, reject) => {
+    const existing = document.querySelector<HTMLScriptElement>(
+      `script[src="${GIS_SCRIPT_URL}"]`,
+    );
+    if (existing) {
+      existing.addEventListener("load", () => resolve(), { once: true });
+      existing.addEventListener(
+        "error",
+        () => reject(new Error("No se pudo cargar Google Identity Services.")),
+        { once: true },
+      );
+      return;
+    }
+
+    const script = document.createElement("script");
+    script.src = GIS_SCRIPT_URL;
+    script.async = true;
+    script.defer = true;
+    script.onload = () => resolve();
+    script.onerror = () => {
+      gisScriptPromise = null;
+      reject(new Error("No se pudo cargar Google Identity Services."));
+    };
+    document.head.appendChild(script);
+  });
+
+  return gisScriptPromise;
+}
 
 export function GoogleAuthButton({
   onCredential,
   onError,
   disabled = false,
 }: GoogleAuthButtonProps) {
+  const buttonContainerRef = useRef<HTMLDivElement | null>(null);
+  const onCredentialRef = useRef(onCredential);
+  const onErrorRef = useRef(onError);
+
+  onCredentialRef.current = onCredential;
+  onErrorRef.current = onError;
+
+  useEffect(() => {
+    if (!GOOGLE_CLIENT_ID || !buttonContainerRef.current) {
+      return;
+    }
+
+    let cancelled = false;
+
+    void loadGoogleIdentityScript()
+      .then(() => {
+        if (cancelled || !buttonContainerRef.current) {
+          return;
+        }
+        const googleId = window.google?.accounts?.id;
+        if (!googleId) {
+          onErrorRef.current("No se pudo inicializar el acceso con Google.");
+          return;
+        }
+
+        buttonContainerRef.current.innerHTML = "";
+        googleId.initialize({
+          client_id: GOOGLE_CLIENT_ID,
+          callback: (response: GoogleCredentialResponse) => {
+            if (!response.credential) {
+              onErrorRef.current("Google no devolvió una credencial válida.");
+              return;
+            }
+            void onCredentialRef.current(response.credential);
+          },
+        });
+
+        googleId.renderButton(buttonContainerRef.current, {
+          type: "standard",
+          theme: "outline",
+          size: "large",
+          text: "continue_with",
+          shape: "rectangular",
+          width: 320,
+          locale: "es",
+        });
+      })
+      .catch(() => {
+        if (!cancelled) {
+          onErrorRef.current("No se pudo cargar el botón de acceso con Google.");
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   if (!GOOGLE_CLIENT_ID) {
     return (
       <div className="space-y-2">
@@ -32,25 +163,10 @@ export function GoogleAuthButton({
     );
   }
 
-  const handleSuccess = (response: CredentialResponse) => {
-    if (!response.credential) {
-      onError("Google no devolvió una credencial válida.");
-      return;
-    }
-    void onCredential(response.credential);
-  };
-
   return (
     <div className={disabled ? "pointer-events-none opacity-60" : ""}>
       <div className="flex justify-center">
-        <GoogleLogin
-          onSuccess={handleSuccess}
-          onError={() => onError("No se pudo completar el acceso con Google.")}
-          text="continue_with"
-          shape="rectangular"
-          size="large"
-          width="320"
-        />
+        <div ref={buttonContainerRef} className="min-h-[44px]" />
       </div>
     </div>
   );

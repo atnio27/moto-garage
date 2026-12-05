@@ -25,3 +25,8 @@ Frontend (:5173)  -->  Backend (:8000/api/v1/health)  -->  PostgreSQL (:5432)
 
 ## Variables de entorno
 Las credenciales de base de datos y las URLs locales se leen desde `.env` (ignorado en Git) tomando como plantilla `.env.example`.
+
+## Almacenamiento multimedia y render de estudio (Fase 1B)
+- **Almacenamiento desacoplado (`backend/app/core/storage.py`):** Las fotos de referencia y los renders generados se guardan fuera de la base de datos bajo `StorageBackend` (`LocalStorageBackend` sobre `backend/uploads/`), convertidos a `.webp` sin metadatos EXIF ni GPS mediante `Pillow`.
+- **URLs firmadas (`GET /api/v1/media/{asset_id}`):** Como el token JWT reside únicamente en memoria de React y las etiquetas `<img>` no envían cabeceras `Authorization`, el backend entrega URLs firmadas con HMAC-SHA256 y caducidad temporal (`MEDIA_URL_TTL_SECONDS`).
+- **Pipeline asíncrono de render IA (`backend/app/services/moto_render_service.py`):** `POST /api/v1/motorcycles/{id}/render` comprueba propiedad, disponibilidad de `GEMINI_API_KEY`, caché por `input_fingerprint`, concurrencia y cuota diaria, encolando la generación en segundo plano con su propia sesión de base de datos mientras el frontend realiza sondeo automático cada 2,5 segundos hasta finalizar.

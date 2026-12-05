@@ -21,11 +21,23 @@ class Settings(BaseSettings):
     cookie_secure: bool = False
     google_client_id: str = ""
 
+    gemini_api_key: str = ""
+    gemini_image_model: str = "gemini-nano-banana-2.1"
+    ai_image_daily_limit: int = 5
+    media_url_ttl_seconds: int = 1800
+    public_api_base_url: str = "http://localhost:8000"
+    demo_user_email: str = "demo@motogarage.app"
+    demo_user_password: str = ""
+
     model_config = SettingsConfigDict(
         env_file=str(ROOT_ENV_FILE),
         env_file_encoding="utf-8",
         extra="ignore",
     )
+
+    @property
+    def ai_render_enabled(self) -> bool:
+        return bool(self.gemini_api_key.strip())
 
     @field_validator("jwt_secret_key")
     @classmethod

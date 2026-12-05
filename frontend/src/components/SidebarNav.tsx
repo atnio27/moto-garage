@@ -1,20 +1,15 @@
+import { NavLink } from "react-router-dom";
+
 import type { User } from "../types/auth";
 import { UserAvatar } from "./UserAvatar";
-import { NAV_ITEMS, type NavTab } from "./navItems";
+import { NAV_ITEMS } from "./navItems";
 
 interface SidebarNavProps {
-  activeTab: NavTab;
-  onSelectTab: (tab: NavTab) => void;
   user: User;
   onLogout: () => void;
 }
 
-export function SidebarNav({
-  activeTab,
-  onSelectTab,
-  user,
-  onLogout,
-}: SidebarNavProps) {
+export function SidebarNav({ user, onLogout }: SidebarNavProps) {
   return (
     <aside
       aria-label="Navegación de escritorio"
@@ -28,24 +23,23 @@ export function SidebarNav({
       </div>
 
       <nav className="flex-1 space-y-1 px-3 py-4">
-        {NAV_ITEMS.map((item) => {
-          const isActive = activeTab === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => onSelectTab(item.id)}
-              className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm transition-colors ${
+        {NAV_ITEMS.map((item) => (
+          <NavLink
+            key={item.to}
+            to={item.to}
+            end={item.to === "/"}
+            className={({ isActive }) =>
+              `flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm transition-colors ${
                 isActive
                   ? "bg-sky-50 font-semibold text-sky-700"
                   : "font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-              }`}
-            >
-              {item.icon}
-              <span>{item.label}</span>
-            </button>
-          );
-        })}
+              }`
+            }
+          >
+            {item.icon}
+            <span>{item.label}</span>
+          </NavLink>
+        ))}
       </nav>
 
       <div className="border-t border-slate-200 p-4">

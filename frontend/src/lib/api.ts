@@ -36,7 +36,7 @@ export class ApiError extends Error {
   }
 }
 
-const API_BASE_URL =
+export const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL?.trim() || "http://localhost:8000";
 
 let memoryAccessToken: string | null = null;
@@ -172,6 +172,29 @@ export async function apiFetch(
   }
 
   return response;
+}
+
+export async function apiJson<T>(
+  path: string,
+  init: RequestInit = {},
+): Promise<T> {
+  const headers = new Headers(init.headers);
+  if (
+    init.body !== undefined &&
+    !(init.body instanceof FormData) &&
+    !headers.has("Content-Type")
+  ) {
+    headers.set("Content-Type", "application/json");
+  }
+
+  const response = await apiFetch(path, { ...init, headers });
+  if (!response.ok) {
+    throw new ApiError(await extractErrorMessage(response), response.status);
+  }
+  if (response.status === 204) {
+    return undefined as T;
+  }
+  return (await response.json()) as T;
 }
 
 export async function registerApi(payload: RegisterInput): Promise<AuthResponse> {
