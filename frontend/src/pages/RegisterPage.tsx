@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 import { GoogleAuthButton } from "../components/GoogleAuthButton";
 import { PasswordInput } from "../components/PasswordInput";
@@ -7,6 +7,7 @@ import { useAuth } from "../context/AuthContext";
 
 export function RegisterPage() {
   const { register, loginWithGoogle } = useAuth();
+  const navigate = useNavigate();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -46,6 +47,7 @@ export function RegisterPage() {
         email: normalizedEmail,
         password,
       });
+      navigate("/", { replace: true });
     } catch (err) {
       setErrorMessage(
         err instanceof Error ? err.message : "No se pudo crear la cuenta.",
@@ -60,6 +62,7 @@ export function RegisterPage() {
     setIsSubmitting(true);
     try {
       await loginWithGoogle(credential);
+      navigate("/", { replace: true });
     } catch (err) {
       setErrorMessage(
         err instanceof Error

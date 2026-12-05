@@ -5,10 +5,17 @@ interface ModalProps {
   open: boolean;
   title: string;
   onClose: () => void;
+  size?: "md" | "lg";
   children: ReactNode;
 }
 
-export function Modal({ open, title, onClose, children }: ModalProps) {
+export function Modal({
+  open,
+  title,
+  onClose,
+  size = "md",
+  children,
+}: ModalProps) {
   useEffect(() => {
     if (!open) {
       return;
@@ -26,6 +33,8 @@ export function Modal({ open, title, onClose, children }: ModalProps) {
     return null;
   }
 
+  const widthClass = size === "lg" ? "max-w-lg" : "max-w-md";
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 p-0 backdrop-blur-xs sm:items-center sm:p-4"
@@ -35,7 +44,7 @@ export function Modal({ open, title, onClose, children }: ModalProps) {
       aria-label={title}
     >
       <div
-        className="w-full max-w-md rounded-t-3xl bg-white p-5 shadow-xl sm:rounded-2xl sm:p-6"
+        className={`max-h-[90vh] w-full ${widthClass} overflow-y-auto rounded-t-3xl bg-white p-5 shadow-xl sm:rounded-2xl sm:p-6`}
         onClick={(event) => event.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between gap-3">

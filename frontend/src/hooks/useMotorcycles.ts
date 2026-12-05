@@ -47,6 +47,7 @@ export function useCreateMotorcycle() {
     mutationFn: (payload: MotorcycleCreateInput) => createMotorcycle(payload),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["motorcycles"] });
+      void queryClient.invalidateQueries({ queryKey: ["alerts"] });
     },
   });
 }
@@ -57,6 +58,8 @@ export function useUpdateMotorcycle(id: string) {
     mutationFn: (payload: MotorcycleUpdateInput) => updateMotorcycle(id, payload),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["motorcycles"] });
+      void queryClient.invalidateQueries({ queryKey: ["schedules", id] });
+      void queryClient.invalidateQueries({ queryKey: ["alerts"] });
     },
   });
 }
@@ -67,6 +70,8 @@ export function useDeleteMotorcycle() {
     mutationFn: (id: string) => deleteMotorcycle(id),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["motorcycles"] });
+      void queryClient.invalidateQueries({ queryKey: ["schedules"] });
+      void queryClient.invalidateQueries({ queryKey: ["alerts"] });
     },
   });
 }

@@ -12,6 +12,7 @@ from app.core.config import settings
 from app.core.media_signing import sign_media_url
 from app.core.storage import storage
 from app.models.image_generation_job import ImageGenerationJob
+from app.models.maintenance_log import MaintenanceLog
 from app.models.motorcycle import Motorcycle
 from app.models.motorcycle_asset import MotorcycleAsset
 from app.models.user import User
@@ -348,6 +349,15 @@ async def delete_motorcycle(
         )
 
     storage_keys = [asset.storage_key for asset in moto.assets]
+    receipt_keys = (
+        await session.scalars(
+            select(MaintenanceLog.receipt_storage_key).where(
+                MaintenanceLog.motorcycle_id == moto_id,
+                MaintenanceLog.receipt_storage_key.is_not(None),
+            )
+        )
+    ).all()
+    storage_keys.extend(key for key in receipt_keys if key)
     was_primary = moto.is_primary
 
     await session.delete(moto)

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 import { GoogleAuthButton } from "../components/GoogleAuthButton";
 import { PasswordInput } from "../components/PasswordInput";
@@ -7,6 +7,7 @@ import { useAuth } from "../context/AuthContext";
 
 export function LoginPage() {
   const { login, loginWithGoogle } = useAuth();
+  const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -29,6 +30,7 @@ export function LoginPage() {
     setIsSubmitting(true);
     try {
       await login({ email: normalizedEmail, password });
+      navigate("/", { replace: true });
     } catch (err) {
       setErrorMessage(
         err instanceof Error ? err.message : "No se pudo iniciar sesión.",
@@ -43,6 +45,7 @@ export function LoginPage() {
     setIsSubmitting(true);
     try {
       await loginWithGoogle(credential);
+      navigate("/", { replace: true });
     } catch (err) {
       setErrorMessage(
         err instanceof Error

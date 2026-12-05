@@ -1,15 +1,24 @@
 import hashlib
+import re
 from dataclasses import dataclass
 from io import BytesIO
+from pathlib import Path
 
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024
+MAX_RECEIPT_BYTES = 10 * 1024 * 1024
 MAX_IMAGE_PIXELS = 50_000_000
 ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP"}
+_PDF_MAGIC = b"%PDF-"
+_FILENAME_CLEAN_RE = re.compile(r"[^A-Za-z0-9._ -]+")
 
 
 class InvalidImageError(Exception):
+    pass
+
+
+class InvalidReceiptError(Exception):
     pass
 
 
@@ -20,6 +29,15 @@ class ProcessedImage:
     height: int
     sha256: str
     mime_type: str = "image/webp"
+
+
+@dataclass(frozen=True)
+class ProcessedReceipt:
+    data: bytes
+    extension: str
+    mime_type: str
+    filename: str
+    size_bytes: int
 
 
 def _strip_and_encode_webp(
@@ -74,6 +92,60 @@ def process_reference_photo(raw: bytes) -> ProcessedImage:
 
 def process_render_output(raw: bytes) -> ProcessedImage:
     return _strip_and_encode_webp(raw, 1600, max_bytes=None)
+
+
+def _sanitize_receipt_filename(raw_name: str | None, extension: str) -> str:
+    base = Path(raw_name or f"factura.{extension}").stem
+    cleaned = _FILENAME_CLEAN_RE.sub("_", base).strip(" ._")[:140]
+    if not cleaned:
+        cleaned = "factura"
+    return f"{cleaned}.{extension}"
+
+
+def process_receipt_file(raw: bytes, original_filename: str | None) -> ProcessedReceipt:
+    if not raw:
+        raise InvalidReceiptError("El archivo está vacío.")
+    if len(raw) > MAX_RECEIPT_BYTES:
+        raise InvalidReceiptError("El archivo supera el máximo de 10 MB.")
+
+    if raw.startswith(_PDF_MAGIC):
+        if b"%%EOF" not in raw[-2048:]:
+            raise InvalidReceiptError(
+                "El archivo PDF está incompleto, dañado o no es válido."
+            )
+        filename = _sanitize_receipt_filename(original_filename, "pdf")
+        return ProcessedReceipt(
+            data=raw,
+            extension="pdf",
+            mime_type="application/pdf",
+            filename=filename,
+            size_bytes=len(raw),
+        )
+
+    # Si no es PDF, debe superar la validación real de imagen JPEG/PNG/WebP.
+    is_jpeg = raw.startswith(b"\xff\xd8\xff")
+    is_png = raw.startswith(b"\x89PNG\r\n\x1a\n")
+    is_webp = len(raw) >= 12 and raw[:4] == b"RIFF" and raw[8:12] == b"WEBP"
+    if not (is_jpeg or is_png or is_webp):
+        raise InvalidReceiptError(
+            "Formato no permitido. Sube una imagen JPEG, PNG, WebP o un documento PDF válido."
+        )
+
+    try:
+        processed = _strip_and_encode_webp(raw, 1800, max_bytes=MAX_RECEIPT_BYTES)
+    except InvalidImageError as exc:
+        raise InvalidReceiptError(
+            "El archivo no es una imagen válida. Sube una foto JPEG, PNG, WebP o un PDF."
+        ) from exc
+
+    filename = _sanitize_receipt_filename(original_filename, "webp")
+    return ProcessedReceipt(
+        data=processed.data,
+        extension="webp",
+        mime_type="image/webp",
+        filename=filename,
+        size_bytes=len(processed.data),
+    )
 
 
 def prepare_reference_for_ai(data: bytes) -> bytes:

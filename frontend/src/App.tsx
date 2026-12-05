@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from "react-router-dom";
 
 import { AppLayout } from "./components/AppLayout";
 import { ProtectedRoute, PublicOnlyRoute } from "./components/RouteGuards";
+import { AlertsPage } from "./pages/AlertsPage";
 import { ComingSoonPage } from "./pages/ComingSoonPage";
 import { GaragePage } from "./pages/GaragePage";
 import { HomePage } from "./pages/HomePage";
@@ -25,10 +26,7 @@ export function App() {
           <Route path="/garage/new" element={<MotorcycleFormPage />} />
           <Route path="/garage/:id" element={<MotorcycleDetailPage />} />
           <Route path="/garage/:id/edit" element={<MotorcycleFormPage />} />
-          <Route
-            path="/alerts"
-            element={<ComingSoonPage section="alerts" />}
-          />
+          <Route path="/alerts" element={<AlertsPage />} />
           <Route
             path="/assistant"
             element={<ComingSoonPage section="assistant" />}

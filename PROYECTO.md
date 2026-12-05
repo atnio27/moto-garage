@@ -9,8 +9,10 @@ Aplicacion web PWA Mobile-First orientada a inteligencia artificial para la gest
   - [x] Fase 1A - Migraciones con Alembic y autenticación segura (Email/Contraseña + Google, JWT en memoria y Refresh Token rotativo HttpOnly)
   - [x] Fase 1B - CRUD del garaje de motos (km/horas) y script de datos de prueba
 - [ ] Fase 2 - Mantenimientos, Alertas y Gastos (motor automático de avisos, dashboard móvil y exportación a PDF)
+  - [x] Fase 2A - Historial de mantenimientos, plan de intervalos recurrentes, adjuntos firmados de facturas y motor determinista de alertas
+  - [ ] Fase 2B - Libro de mantenimiento en PDF, ingesta inteligente de facturas "Moto recién comprada" y "Generar plan personalizado con IA según marca, modelo y año exacto" (con animación de carga, sustituyendo el plan base orientativo)
 - [ ] Fase 3 - Asistente Mecánico IA + Manuales PDF (chat en tiempo real con PydanticAI, manuales privados con pgvector y búsqueda web)
-- [ ] Fase 4 - Comparador de Recambios estilo Idealo y Tutoriales (referencias OEM, agente buscador de precios, histórico en base de datos y guías)
+- [ ] Fase 4 - Comparador de Recambios estilo Idealo y Tutoriales (referencias OEM, agente buscador de precios, histórico en base de datos, guías y botón "Buscar recambios al mejor precio" integrado en alertas próximas y vencidas)
 - [ ] Fase 5 - Calidad, Tests y CI (tests automáticos y GitHub Actions)
 - [ ] Fase 6 - Despliegue y Escaparate SaaS (subida a internet, botón de acceso demo, cuotas de IA, README profesional y completar Bloque A de `/docs/production-checklist.md`)
 

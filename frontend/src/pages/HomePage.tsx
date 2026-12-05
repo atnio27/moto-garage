@@ -1,18 +1,29 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, Bike, Plus } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowRight,
+  Bell,
+  Bike,
+  CheckCircle2,
+  Clock,
+  Plus,
+} from "lucide-react";
 
 import { SystemStatusPanel } from "../components/SystemStatusPanel";
 import { MotorcycleImage } from "../components/garage/MotorcycleImage";
 import { OdometerSummary } from "../components/garage/OdometerSummary";
 import { PrimaryBadge } from "../components/garage/PrimaryBadge";
 import { RenderStatusBadge } from "../components/garage/RenderStatusBadge";
+import { AlertStatusBadge } from "../components/maintenance/AlertStatusBadge";
 import { useAuth } from "../context/AuthContext";
+import { useAlerts } from "../hooks/useMaintenance";
 import { useMotorcycles } from "../hooks/useMotorcycles";
 import { CATEGORY_LABELS } from "../lib/motorcycleLabels";
 
 export function HomePage() {
   const { user } = useAuth();
   const { data: motorcycles, isLoading, isError } = useMotorcycles();
+  const { data: alertsData, isLoading: alertsLoading } = useAlerts();
 
   if (!user) {
     return null;
@@ -23,6 +34,11 @@ export function HomePage() {
     motorcycles?.find((moto) => moto.is_primary) ?? motorcycles?.[0] ?? null;
   const others =
     motorcycles?.filter((moto) => moto.id !== featured?.id) ?? [];
+
+  const overdueCount = alertsData?.overdue_count ?? 0;
+  const upcomingCount = alertsData?.upcoming_count ?? 0;
+  const okCount = alertsData?.ok_count ?? 0;
+  const urgentAlerts = (alertsData?.items ?? []).slice(0, 4);
 
   return (
     <div className="space-y-6">
@@ -55,6 +71,98 @@ export function HomePage() {
           </Link>
         </div>
       </header>
+
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Bell className="h-4 w-4 text-sky-700" />
+            <h2 className="text-sm font-bold text-slate-900">
+              Estado de mantenimiento
+            </h2>
+          </div>
+          <Link
+            to="/alerts"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-sky-700 hover:underline"
+          >
+            Ver todas las alertas
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+
+        <div className="mt-4 grid grid-cols-3 gap-3">
+          <Link
+            to="/alerts"
+            className="rounded-xl border border-rose-100 bg-rose-50/50 p-3 transition hover:border-rose-200"
+          >
+            <div className="flex items-center justify-between text-rose-700">
+              <span className="text-xs font-semibold">Vencidas</span>
+              <AlertTriangle className="h-3.5 w-3.5" />
+            </div>
+            <p className="mt-1 text-xl font-bold text-slate-900">
+              {alertsLoading ? "—" : overdueCount}
+            </p>
+          </Link>
+
+          <Link
+            to="/alerts"
+            className="rounded-xl border border-amber-100 bg-amber-50/50 p-3 transition hover:border-amber-200"
+          >
+            <div className="flex items-center justify-between text-amber-800">
+              <span className="text-xs font-semibold">Próximas</span>
+              <Clock className="h-3.5 w-3.5" />
+            </div>
+            <p className="mt-1 text-xl font-bold text-slate-900">
+              {alertsLoading ? "—" : upcomingCount}
+            </p>
+          </Link>
+
+          <Link
+            to="/alerts"
+            className="rounded-xl border border-emerald-100 bg-emerald-50/50 p-3 transition hover:border-emerald-200"
+          >
+            <div className="flex items-center justify-between text-emerald-700">
+              <span className="text-xs font-semibold">Al día</span>
+              <CheckCircle2 className="h-3.5 w-3.5" />
+            </div>
+            <p className="mt-1 text-xl font-bold text-slate-900">
+              {alertsLoading ? "—" : okCount}
+            </p>
+          </Link>
+        </div>
+
+        {!alertsLoading && urgentAlerts.length > 0 ? (
+          <ul className="mt-4 divide-y divide-slate-100 border-t border-slate-100">
+            {urgentAlerts.map((item) => (
+              <li key={item.schedule_id}>
+                <Link
+                  to={`/garage/${item.motorcycle.id}?tab=schedules`}
+                  className="flex items-center justify-between gap-3 py-3 transition hover:text-sky-700"
+                >
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <AlertStatusBadge status={item.alert.status} />
+                      <span className="text-xs font-semibold text-slate-600">
+                        {item.motorcycle.brand} {item.motorcycle.model}
+                      </span>
+                    </div>
+                    <p className="mt-1 truncate text-sm font-semibold text-slate-900">
+                      {item.title}
+                    </p>
+                    <p className="text-xs text-slate-500">
+                      {item.alert.urgency_reason}
+                    </p>
+                  </div>
+                  <ArrowRight className="h-4 w-4 shrink-0 text-slate-400" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : !alertsLoading && (alertsData?.total_schedules ?? 0) > 0 ? (
+          <p className="mt-3 border-t border-slate-100 pt-3 text-xs text-slate-500">
+            No tienes mantenimientos vencidos ni próximos en este momento.
+          </p>
+        ) : null}
+      </section>
 
       {isLoading ? (
         <div className="h-56 animate-pulse rounded-2xl border border-slate-200 bg-white" />
@@ -105,7 +213,7 @@ export function HomePage() {
                     size="md"
                   />
                   <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-700">
-                    Abrir ficha y reglajes
+                    Abrir ficha y mantenimientos
                     <ArrowRight className="h-3.5 w-3.5" />
                   </span>
                 </div>

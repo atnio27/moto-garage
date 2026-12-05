@@ -1,6 +1,14 @@
 import { useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Gauge, Pencil, Trash2 } from "lucide-react";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import {
+  ArrowLeft,
+  ClipboardList,
+  Gauge,
+  Pencil,
+  SlidersHorizontal,
+  Trash2,
+  Wrench,
+} from "lucide-react";
 
 import { ConfirmDialog } from "../components/garage/ConfirmDialog";
 import { OdometerSummary } from "../components/garage/OdometerSummary";
@@ -11,6 +19,9 @@ import { SetupNotesCard } from "../components/garage/SetupNotesCard";
 import { SpecsCard } from "../components/garage/SpecsCard";
 import { StudioRenderPanel } from "../components/garage/StudioRenderPanel";
 import { UpdateOdometerModal } from "../components/garage/UpdateOdometerModal";
+import { MaintenanceHistoryTab } from "../components/maintenance/MaintenanceHistoryTab";
+import { MaintenanceSchedulesTab } from "../components/maintenance/MaintenanceSchedulesTab";
+import { useSchedules } from "../hooks/useMaintenance";
 import {
   useDeleteMotorcycle,
   useMotorcycle,
@@ -21,15 +32,38 @@ import {
   TRACKING_MODE_LABELS,
 } from "../lib/motorcycleLabels";
 
+type DetailTab = "overview" | "maintenance" | "schedules";
+
+function parseTab(raw: string | null): DetailTab {
+  if (raw === "maintenance" || raw === "schedules") {
+    return raw;
+  }
+  return "overview";
+}
+
 export function MotorcycleDetailPage() {
   const { id = "" } = useParams();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const activeTab = parseTab(searchParams.get("tab"));
 
   const { data: motorcycle, isLoading, isError, error } = useMotorcycle(id);
+  const schedulesQuery = useSchedules(id);
   const deleteMutation = useDeleteMotorcycle();
 
   const [odometerOpen, setOdometerOpen] = useState(false);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+
+  const setActiveTab = (tab: DetailTab) => {
+    const next = new URLSearchParams(searchParams);
+    if (tab === "overview") {
+      next.delete("tab");
+    } else {
+      next.set("tab", tab);
+    }
+    setSearchParams(next, { replace: true });
+  };
 
   const handleConfirmDelete = async () => {
     if (!motorcycle) {
@@ -75,6 +109,16 @@ export function MotorcycleDetailPage() {
     );
   }
 
+  const schedules = schedulesQuery.data ?? [];
+  const activeSchedules = schedules.filter((item) => item.is_active);
+  const overdueCount = activeSchedules.filter(
+    (item) => item.alert.status === "overdue",
+  ).length;
+  const upcomingCount = activeSchedules.filter(
+    (item) => item.alert.status === "upcoming",
+  ).length;
+  const pendingAlertsCount = overdueCount + upcomingCount;
+
   const deleteError =
     deleteMutation.error instanceof ApiError
       ? deleteMutation.error.message
@@ -112,91 +156,172 @@ export function MotorcycleDetailPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start">
-        <div className="space-y-5">
-          <StudioRenderPanel motorcycle={motorcycle} />
-          <ReferencePhotoStrip motorcycle={motorcycle} />
-        </div>
+      <div className="rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xs">
+        <div
+          className="grid grid-cols-3 gap-1"
+          role="tablist"
+          aria-label="Secciones de la moto"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "overview"}
+            onClick={() => setActiveTab("overview")}
+            className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-xs font-semibold transition sm:text-sm ${
+              activeTab === "overview"
+                ? "bg-slate-900 text-white shadow-xs"
+                : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+            }`}
+          >
+            <SlidersHorizontal className="h-4 w-4 shrink-0" />
+            <span className="truncate">Resumen y reglajes</span>
+          </button>
 
-        <div className="space-y-5">
-          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-            <div className="flex flex-wrap items-center gap-2">
-              {motorcycle.is_primary ? <PrimaryBadge /> : null}
-              <RenderStatusBadge status={motorcycle.render_job?.status} />
-              <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
-                {CATEGORY_LABELS[motorcycle.category]}
-              </span>
-            </div>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "maintenance"}
+            onClick={() => setActiveTab("maintenance")}
+            className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-xs font-semibold transition sm:text-sm ${
+              activeTab === "maintenance"
+                ? "bg-slate-900 text-white shadow-xs"
+                : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+            }`}
+          >
+            <Wrench className="h-4 w-4 shrink-0" />
+            <span className="truncate">Mantenimientos</span>
+          </button>
 
-            <h1 className="mt-3 text-2xl font-bold tracking-tight text-slate-900">
-              {motorcycle.brand} {motorcycle.model}
-            </h1>
-
-            {motorcycle.nickname ? (
-              <p className="mt-0.5 text-sm font-medium text-sky-700">
-                {motorcycle.nickname}
-              </p>
-            ) : null}
-
-            <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-slate-100 pt-4 text-xs sm:grid-cols-3">
-              <div>
-                <dt className="text-slate-500">Año</dt>
-                <dd className="mt-0.5 font-semibold text-slate-900">
-                  {motorcycle.year}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-slate-500">Cilindrada</dt>
-                <dd className="mt-0.5 font-semibold text-slate-900">
-                  {motorcycle.displacement_cc} cc
-                </dd>
-              </div>
-              <div>
-                <dt className="text-slate-500">Matrícula</dt>
-                <dd className="mt-0.5 font-semibold text-slate-900">
-                  {motorcycle.license_plate || "Sin matrícula"}
-                </dd>
-              </div>
-              <div className="col-span-2 sm:col-span-3">
-                <dt className="text-slate-500">Acabado / colores</dt>
-                <dd className="mt-0.5 font-medium text-slate-800">
-                  {motorcycle.color_scheme || "Sin especificar"}
-                </dd>
-              </div>
-            </dl>
-          </section>
-
-          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <p className="text-xs font-medium text-slate-500">
-                  Contador ({TRACKING_MODE_LABELS[motorcycle.tracking_mode]})
-                </p>
-                <div className="mt-1.5">
-                  <OdometerSummary
-                    trackingMode={motorcycle.tracking_mode}
-                    currentKm={motorcycle.current_km}
-                    currentHours={motorcycle.current_hours}
-                    size="md"
-                  />
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setOdometerOpen(true)}
-                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-slate-800"
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "schedules"}
+            onClick={() => setActiveTab("schedules")}
+            className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-xs font-semibold transition sm:text-sm ${
+              activeTab === "schedules"
+                ? "bg-slate-900 text-white shadow-xs"
+                : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+            }`}
+          >
+            <ClipboardList className="h-4 w-4 shrink-0" />
+            <span className="truncate">Plan e intervalos</span>
+            {pendingAlertsCount > 0 ? (
+              <span
+                className={`inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-bold ${
+                  overdueCount > 0
+                    ? activeTab === "schedules"
+                      ? "bg-rose-500 text-white"
+                      : "bg-rose-100 text-rose-700"
+                    : activeTab === "schedules"
+                      ? "bg-amber-400 text-slate-950"
+                      : "bg-amber-100 text-amber-800"
+                }`}
               >
-                <Gauge className="h-4 w-4" />
-                Actualizar km / horas
-              </button>
-            </div>
-          </section>
-
-          <SpecsCard motorcycle={motorcycle} />
-          <SetupNotesCard motorcycle={motorcycle} />
+                {pendingAlertsCount}
+              </span>
+            ) : null}
+          </button>
         </div>
       </div>
+
+      {activeTab === "overview" ? (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start">
+          <div className="space-y-5">
+            <StudioRenderPanel motorcycle={motorcycle} />
+            <ReferencePhotoStrip motorcycle={motorcycle} />
+          </div>
+
+          <div className="space-y-5">
+            <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+              <div className="flex flex-wrap items-center gap-2">
+                {motorcycle.is_primary ? <PrimaryBadge /> : null}
+                <RenderStatusBadge status={motorcycle.render_job?.status} />
+                <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
+                  {CATEGORY_LABELS[motorcycle.category]}
+                </span>
+              </div>
+
+              <h1 className="mt-3 text-2xl font-bold tracking-tight text-slate-900">
+                {motorcycle.brand} {motorcycle.model}
+              </h1>
+
+              {motorcycle.nickname ? (
+                <p className="mt-0.5 text-sm font-medium text-sky-700">
+                  {motorcycle.nickname}
+                </p>
+              ) : null}
+
+              <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-slate-100 pt-4 text-xs sm:grid-cols-3">
+                <div>
+                  <dt className="text-slate-500">Año</dt>
+                  <dd className="mt-0.5 font-semibold text-slate-900">
+                    {motorcycle.year}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-slate-500">Cilindrada</dt>
+                  <dd className="mt-0.5 font-semibold text-slate-900">
+                    {motorcycle.displacement_cc} cc
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-slate-500">Matrícula</dt>
+                  <dd className="mt-0.5 font-semibold text-slate-900">
+                    {motorcycle.license_plate || "Sin matrícula"}
+                  </dd>
+                </div>
+                <div className="col-span-2 sm:col-span-3">
+                  <dt className="text-slate-500">Acabado / colores</dt>
+                  <dd className="mt-0.5 font-medium text-slate-800">
+                    {motorcycle.color_scheme || "Sin especificar"}
+                  </dd>
+                </div>
+              </dl>
+            </section>
+
+            <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <p className="text-xs font-medium text-slate-500">
+                    Contador ({TRACKING_MODE_LABELS[motorcycle.tracking_mode]})
+                  </p>
+                  <div className="mt-1.5">
+                    <OdometerSummary
+                      trackingMode={motorcycle.tracking_mode}
+                      currentKm={motorcycle.current_km}
+                      currentHours={motorcycle.current_hours}
+                      size="md"
+                    />
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setOdometerOpen(true)}
+                  className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-slate-800"
+                >
+                  <Gauge className="h-4 w-4" />
+                  Actualizar km / horas
+                </button>
+              </div>
+            </section>
+
+            <SpecsCard motorcycle={motorcycle} />
+            <SetupNotesCard motorcycle={motorcycle} />
+          </div>
+        </div>
+      ) : activeTab === "maintenance" ? (
+        <MaintenanceHistoryTab motorcycle={motorcycle} />
+      ) : (
+        <MaintenanceSchedulesTab
+          motorcycle={motorcycle}
+          schedules={schedules}
+          isLoading={schedulesQuery.isLoading}
+          isError={schedulesQuery.isError}
+          error={schedulesQuery.error}
+          onRetry={() => void schedulesQuery.refetch()}
+        />
+      )}
 
       <UpdateOdometerModal
         open={odometerOpen}
@@ -207,7 +332,7 @@ export function MotorcycleDetailPage() {
       <ConfirmDialog
         open={confirmDeleteOpen}
         title="Eliminar moto"
-        message={`¿Seguro que quieres eliminar la ${motorcycle.brand} ${motorcycle.model}? Se borrarán también sus fotos y renders asociados.`}
+        message={`¿Seguro que quieres eliminar la ${motorcycle.brand} ${motorcycle.model}? Se borrarán también sus fotos, renders, mantenimientos y facturas asociadas.`}
         confirmLabel="Eliminar definitivamente"
         isLoading={deleteMutation.isPending}
         errorMessage={deleteError}

@@ -4,19 +4,20 @@ import uuid
 from abc import ABC, abstractmethod
 from pathlib import Path
 
-_KEY_PATTERN = re.compile(r"^[0-9a-f]{32}\.webp$")
+_KEY_PATTERN = re.compile(r"^[0-9a-f]{32}\.(?:webp|pdf)$")
+_ALLOWED_EXTENSIONS = {"webp", "pdf"}
 
 UPLOADS_DIR = Path(__file__).resolve().parents[2] / "uploads"
 
 
 class StorageBackend(ABC):
     @abstractmethod
-    async def save(self, data: bytes) -> str:
-        """Store image bytes and return the generated storage key."""
+    async def save(self, data: bytes, *, extension: str = "webp") -> str:
+        """Store file bytes and return the generated storage key."""
 
     @abstractmethod
     async def read(self, key: str) -> bytes:
-        """Read image bytes for the given key."""
+        """Read file bytes for the given key."""
 
     @abstractmethod
     async def delete(self, key: str) -> None:
@@ -36,8 +37,11 @@ class LocalStorageBackend(StorageBackend):
             raise ValueError("Ruta fuera del directorio de almacenamiento.")
         return target
 
-    async def save(self, data: bytes) -> str:
-        key = f"{uuid.uuid4().hex}.webp"
+    async def save(self, data: bytes, *, extension: str = "webp") -> str:
+        ext = extension.lower().lstrip(".")
+        if ext not in _ALLOWED_EXTENSIONS:
+            raise ValueError("Extensión de almacenamiento no permitida.")
+        key = f"{uuid.uuid4().hex}.{ext}"
         target = self._path(key)
         await asyncio.to_thread(target.write_bytes, data)
         return key

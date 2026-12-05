@@ -139,3 +139,15 @@ class Motorcycle(Base):
         cascade="all, delete-orphan",
         passive_deletes=True,
     )
+    maintenance_schedules = relationship(
+        "MaintenanceSchedule",
+        back_populates="motorcycle",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+    maintenance_logs = relationship(
+        "MaintenanceLog",
+        back_populates="motorcycle",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )

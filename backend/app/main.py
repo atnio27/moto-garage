@@ -9,8 +9,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from slowapi.errors import RateLimitExceeded
 
+from app.api.alerts import router as alerts_router
 from app.api.auth import router as auth_router
 from app.api.health import router as health_router
+from app.api.maintenance import router as maintenance_router
 from app.api.media import router as media_router
 from app.api.motorcycles import router as motorcycles_router
 from app.core.config import settings
@@ -44,6 +46,28 @@ _FIELD_LABELS: dict[str, str] = {
     "setup_notes": "notas de puesta a punto",
     "is_primary": "moto principal",
     "photo": "foto",
+    "title": "título",
+    "interval_km": "intervalo en kilómetros",
+    "interval_hours": "intervalo en horas",
+    "interval_months": "intervalo en meses",
+    "warning_km": "aviso en kilómetros",
+    "warning_hours": "aviso en horas",
+    "warning_days": "aviso en días",
+    "last_done_date": "fecha del último mantenimiento",
+    "last_done_km": "kilómetros del último mantenimiento",
+    "last_done_hours": "horas del último mantenimiento",
+    "is_active": "estado activo",
+    "schedule_id": "intervalo vinculado",
+    "sync_odometer": "sincronización de contador",
+    "performed_at": "fecha de realización",
+    "odometer_km": "kilómetros",
+    "engine_hours": "horas de motor",
+    "cost": "coste",
+    "performed_by": "realizado por",
+    "workshop_name": "nombre del taller",
+    "parts_used": "recambios usados",
+    "notes": "notas",
+    "receipt": "factura",
 }
 
 
@@ -226,4 +250,6 @@ app.add_middleware(
 app.include_router(health_router, prefix=settings.api_v1_prefix)
 app.include_router(auth_router, prefix=settings.api_v1_prefix)
 app.include_router(motorcycles_router, prefix=settings.api_v1_prefix)
+app.include_router(maintenance_router, prefix=settings.api_v1_prefix)
+app.include_router(alerts_router, prefix=settings.api_v1_prefix)
 app.include_router(media_router, prefix=settings.api_v1_prefix)

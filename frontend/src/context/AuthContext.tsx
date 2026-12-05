@@ -4,9 +4,12 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "react-router-dom";
 
 import {
   ApiError,
@@ -41,30 +44,50 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const [user, setUser] = useState<User | null>(null);
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [isInitializing, setIsInitializing] = useState(true);
   const [restoreError, setRestoreError] = useState<string | null>(null);
+  const activeUserIdRef = useRef<string | null>(null);
 
-  const applySession = useCallback((auth: AuthResponse) => {
-    setMemoryAccessToken(auth.access_token);
-    setAccessToken(auth.access_token);
-    setUser(auth.user);
-    setRestoreError(null);
-  }, []);
+  const applySession = useCallback(
+    (auth: AuthResponse) => {
+      if (
+        activeUserIdRef.current !== null &&
+        activeUserIdRef.current !== auth.user.id
+      ) {
+        queryClient.clear();
+      }
+      activeUserIdRef.current = auth.user.id;
+      setMemoryAccessToken(auth.access_token);
+      setAccessToken(auth.access_token);
+      setUser(auth.user);
+      setRestoreError(null);
+    },
+    [queryClient],
+  );
 
   const clearSession = useCallback(() => {
+    activeUserIdRef.current = null;
+    queryClient.clear();
     setMemoryAccessToken(null);
     setAccessToken(null);
     setUser(null);
-  }, []);
+  }, [queryClient]);
+
+  const handleSessionExpired = useCallback(() => {
+    clearSession();
+    navigate("/login", { replace: true, state: null });
+  }, [clearSession, navigate]);
 
   useEffect(() => {
     registerSessionHandlers({
       onRefreshed: applySession,
-      onExpired: clearSession,
+      onExpired: handleSessionExpired,
     });
-  }, [applySession, clearSession]);
+  }, [applySession, handleSessionExpired]);
 
   const restoreSession = useCallback(async () => {
     setIsInitializing(true);
@@ -94,35 +117,40 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = useCallback(
     async (input: LoginInput) => {
       const auth = await loginApi(input);
+      queryClient.clear();
       applySession(auth);
     },
-    [applySession],
+    [applySession, queryClient],
   );
 
   const register = useCallback(
     async (input: RegisterInput) => {
       const auth = await registerApi(input);
+      queryClient.clear();
       applySession(auth);
     },
-    [applySession],
+    [applySession, queryClient],
   );
 
   const loginWithGoogle = useCallback(
     async (credential: string) => {
       const auth = await googleLoginApi(credential);
+      queryClient.clear();
       applySession(auth);
     },
-    [applySession],
+    [applySession, queryClient],
   );
 
   const logout = useCallback(async () => {
     try {
       await logoutApi();
     } finally {
+      await queryClient.cancelQueries();
       clearSession();
       setRestoreError(null);
+      navigate("/login", { replace: true, state: null });
     }
-  }, [clearSession]);
+  }, [clearSession, navigate, queryClient]);
 
   const value = useMemo<AuthContextValue>(
     () => ({
